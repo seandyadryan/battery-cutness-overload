@@ -30,7 +30,9 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          packages: 'platforms;android-36 build-tools;35.0.0'
       - name: Build and lint
         run: ./gradlew --no-daemon :app:lintRelease :app:assembleDebug :app:bundleRelease
       - name: Upload Android artifacts
