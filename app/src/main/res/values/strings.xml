@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Battery Cuteness Overload</string>
+    <style name="Theme.BatteryCuteness" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#FFF8F2</item>
+        <item name="android:colorAccent">#A52D5B</item>
+    </style>
+</resources>

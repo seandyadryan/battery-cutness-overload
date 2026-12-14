@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+.kotlin/
+*.iml
+**/build/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+.asset-env/
+.capture/
+__pycache__/
+release/
+/play-store/preview.mp4
