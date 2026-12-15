@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Battery Cuteness Overload</string>
-    <string name="overlay_service_use">Shows a user-enabled top battery strip above other apps and updates its animated companion and battery percentage when power changes. The user can stop it from the app or its notification.</string>
-    <string name="overlay_channel">Battery companion</string>
-    <string name="overlay_notification_title">Your top battery strip is on</string>
-    <string name="overlay_notification_body">The strip follows your live battery above other apps.</string>
-    <string name="overlay_hide">Hide strip</string>
+    <string name="app_name">Battery Cuteness Overload (Test)</string>
+    <string name="battery_accessibility_description">Shows your chosen mascot, local time, and battery level in a strip. This service does not read or capture the screen, track taps, control other apps, or send data.</string>
     <string name="overlay_unavailable">Android could not show the battery strip.</string>
-    <string name="overlay_permission_unavailable">Open Display over other apps in Android Settings to allow the battery strip.</string>
+    <string name="overlay_permission_unavailable">Open Accessibility in Android Settings to enable the battery strip.</string>
     <style name="Theme.BatteryCuteness" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowBackground">#FFF8F2</item>

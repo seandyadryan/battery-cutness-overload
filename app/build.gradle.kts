@@ -12,11 +12,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.deploydulupulangnanti.batterycutness"
+        applicationId = "com.deploydulupulangnanti.batterycutness.accessibility"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2-accessibility"
     }
 
     if (uploadStore.isPresent && uploadPassword.isPresent) {

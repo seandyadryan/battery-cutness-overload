@@ -1,0 +1,186 @@
+package com.deploydulupulangnanti.batterycutness
+
+import android.annotation.SuppressLint
+import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.graphics.PixelFormat
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import kotlin.math.roundToInt
+
+class BatteryAccessibilityService : AccessibilityService() {
+    companion object {
+        internal const val StripRequested = "accessibilityStripRequested"
+        internal val visible = mutableStateOf(false)
+    }
+
+    private val preferences by lazy { getSharedPreferences("studio", MODE_PRIVATE) }
+    private val windows by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
+    private val power by lazy { getSystemService(PowerManager::class.java) }
+    private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
+    private val handler = Handler(Looper.getMainLooper())
+    private var connected = false
+    private var strip: BatteryOverlayView? = null
+    private var reading = BatteryReading()
+
+    private val syncStrip = Runnable {
+        if (connected && preferences.getBoolean(StripRequested, false)) {
+            if (strip == null) attachStrip()
+            updateStrip()
+        } else {
+            detachStrip()
+        }
+    }
+    private val preferenceWatcher = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == StripRequested || key == "selected" || key == "motion") scheduleSync()
+    }
+    private val updates = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_BATTERY_CHANGED) reading = BatteryReading.from(intent)
+            updateStrip()
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        connected = true
+        preferences.registerOnSharedPreferenceChangeListener(preferenceWatcher)
+        scheduleSync()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
+    override fun onInterrupt() = Unit
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        disconnect()
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        disconnect()
+        super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        strip?.let { windows.updateViewLayout(it, stripLayout()) }
+    }
+
+    private fun scheduleSync() {
+        handler.removeCallbacks(syncStrip)
+        handler.post(syncStrip)
+    }
+
+    private fun attachStrip() {
+        val view = BatteryOverlayView(this).apply { visibility = View.INVISIBLE }
+        try {
+            windows.addView(view, stripLayout())
+        } catch (_: WindowManager.BadTokenException) {
+            reportUnavailable()
+            return
+        } catch (_: WindowManager.InvalidDisplayException) {
+            reportUnavailable()
+            return
+        } catch (_: SecurityException) {
+            reportUnavailable()
+            return
+        }
+        strip = view
+        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        val initial = ContextCompat.registerReceiver(this, updates, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (initial?.action == Intent.ACTION_BATTERY_CHANGED) reading = BatteryReading.from(initial)
+    }
+
+    private fun stripLayout(): WindowManager.LayoutParams {
+        val density = resources.displayMetrics.density
+        return WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            (TopStripHeightDp * density).roundToInt(),
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = statusBarOffset()
+            alpha = 0.78f
+            if (Build.VERSION.SDK_INT >= 30) {
+                setFitInsetsTypes(WindowInsets.Type.displayCutout() or WindowInsets.Type.navigationBars())
+                setFitInsetsSides(WindowInsets.Side.LEFT or WindowInsets.Side.RIGHT)
+            }
+            title = "Battery Cuteness Top Strip"
+        }
+    }
+
+    @SuppressLint("DiscouragedApi")
+    private fun statusBarOffset(): Int {
+        val reportedTop = if (Build.VERSION.SDK_INT >= 30) {
+            windows.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()
+            ).top
+        } else 0
+        // Accessibility overlays sit above the status bar and may receive no status-bar inset.
+        val barHeightId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val barHeight = if (barHeightId != 0) resources.getDimensionPixelSize(barHeightId)
+            else (24 * resources.displayMetrics.density).roundToInt()
+        return maxOf(reportedTop, barHeight)
+    }
+
+    private fun updateStrip() {
+        val view = strip ?: return
+        val show = power.isInteractive && !keyguard.isKeyguardLocked
+        val selected = preferences.getString("selected", "mochi")
+        val mascot = mascots.firstOrNull { it.id == selected } ?: mascots.first()
+        view.update(mascot, reading, preferences.getBoolean("motion", true), show)
+        view.visibility = if (show) View.VISIBLE else View.INVISIBLE
+        visible.value = show
+    }
+
+    private fun detachStrip() {
+        val view = strip ?: return
+        strip = null
+        unregisterReceiver(updates)
+        try {
+            windows.removeViewImmediate(view)
+        } catch (_: IllegalArgumentException) {
+            // Android may have removed the window while disabling the service.
+        }
+        visible.value = false
+    }
+
+    private fun disconnect() {
+        if (connected) preferences.unregisterOnSharedPreferenceChangeListener(preferenceWatcher)
+        connected = false
+        handler.removeCallbacks(syncStrip)
+        detachStrip()
+    }
+
+    private fun reportUnavailable() {
+        preferences.edit { putBoolean(StripRequested, false) }
+        Toast.makeText(this, R.string.overlay_unavailable, Toast.LENGTH_LONG).show()
+    }
+}

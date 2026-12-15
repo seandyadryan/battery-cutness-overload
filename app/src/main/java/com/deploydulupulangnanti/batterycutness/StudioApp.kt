@@ -193,15 +193,24 @@ internal fun StudioApp(
         if (permissionPrompt) {
             AlertDialog(
                 onDismissRequest = { permissionPrompt = false },
-                title = { Text("Display over other apps") },
+                title = { Text("Set up the battery strip") },
                 text = {
-                    Text("To show the battery strip at the top of your screen, choose Battery Cuteness Overload in Android Settings and turn on Allow display over other apps. Return here to apply it.")
+                    Column(
+                        Modifier.heightIn(max = 390.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("The strip uses an Android Accessibility service to show your companion, local time, and battery level. The service does not read or record the screen, track taps, or control other apps.")
+                        Text("1. In Accessibility, open Downloaded apps or Installed apps.")
+                        Text("2. Choose Battery Cuteness Overload (Test).")
+                        Text("3. Turn the service on and confirm Allow.")
+                        Text("4. Return to Battery Cuteness to see the strip.")
+                    }
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         permissionPrompt = false
                         requestOverlayPermission()
-                    }) { Text("Open Android settings") }
+                    }) { Text("Open Accessibility settings") }
                 },
                 dismissButton = {
                     TextButton(onClick = { permissionPrompt = false }) { Text("Later") }
