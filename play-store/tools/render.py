@@ -189,13 +189,16 @@ def identity_graphics():
 def graphics():
     identity_graphics()
 
-    for number, (key, heading, description, variation) in enumerate([
+    phone_scenes = [
         ("idle", "A sweeter look\nat your battery", "See your real battery level at a glance.", 0),
         ("power", "Little hops.\nBig charge.", "Connect to power to see a happier loop.", 1),
         ("collection", "Meet your\n30 companions", "Pick from critters, treats, and more.", 2),
         ("detail", "Try both\ncharging moods", "Preview either animation before you pick.", 3),
         ("favorites", "Keep your\nfavorites close", "Save the companions you love most.", 4),
-    ], 1):
+    ]
+    if (CAPTURE / "phone-overlay.png").is_file():
+        phone_scenes.append(("overlay", "A pink strip\nat the top", "See your battery while using other apps.", 0))
+    for number, (key, heading, description, variation) in enumerate(phone_scenes, 1):
         artwork(STORE / "phone" / f"{number:02d}-{key}.png", f"phone-{key}", heading, description, variation, (1080, 1920), "phone")
 
     for index, (key, heading, description, size) in enumerate([

@@ -2,7 +2,13 @@
 
 Native Android app by PT Deploy Dulu Pulang Nanti. Kotlin, Jetpack Compose, Android 7.0+, target API 36.
 
-The app reads the device battery locally while the activity is visible. Each of the 30 companions has an unplugged and a powered animation. Live follows the device. The preview controls let you see either mode on demand. The animations run in the app. The selected companion, favorites, and animation setting stay on the device.
+The app reads battery level and power state locally. Each of the 30 companions has an unplugged and a powered animation. Live follows the device, and the preview controls let you try either mode. The selected companion, favorites, and animation setting stay on the device.
+
+## Top battery strip
+
+Open a companion and tap **Apply to screen**. In Android Settings, choose **Battery Cuteness Overload**, enable **Allow display over other apps**, and return to the app. The pink strip sits just below the system status bar and shows local time, the selected companion, and the live battery percentage. Use **Hide strip** in the app or its optional notification to stop it. Android controls its own status bar and can hide overlays on protected screens.
+
+For Play Console, the foreground service declaration and its video field are documented in [play-store/foreground-service-declaration.md](play-store/foreground-service-declaration.md).
 
 ## Build
 

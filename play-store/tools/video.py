@@ -80,6 +80,9 @@ def main():
         ("detail", ("Try either", "charging mood"), ("Preview both looks and save", "your favorite companions."), 3, 4.65),
         (None, ("Battery Cuteness", "Overload"), ("Find your favorite companion.",), 4, 2.9),
     ]
+    if (CAPTURE / "overlay.webm").is_file():
+        scenes.insert(-1, ("overlay", ("On your", "everyday screen"),
+                          ("Keep your companion and battery", "level in view above other apps."), 0, 5.4))
     parts = []
     for i, (clip, heading, subtitle, palette, duration) in enumerate(scenes):
         artwork = card(i, heading, subtitle, palette, clip is not None)

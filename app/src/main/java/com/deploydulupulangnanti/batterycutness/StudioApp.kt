@@ -34,6 +34,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,6 +87,11 @@ private enum class Glyph { Battery, Grid, Heart, Gear, Bolt, Moon, Activity, Clo
 internal fun StudioApp(
     battery: BatteryReading,
     preferences: SharedPreferences,
+    overlayVisible: Boolean,
+    overlayAllowed: () -> Boolean,
+    requestOverlayPermission: () -> Unit,
+    startOverlay: () -> Unit,
+    stopOverlay: () -> Unit,
     openPrivacy: () -> Unit,
     openSupport: () -> Unit
 ) {
@@ -96,12 +103,30 @@ internal fun StudioApp(
     var filter by rememberSaveable { mutableStateOf("All") }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var permissionPrompt by rememberSaveable { mutableStateOf(false) }
     val active = mascots.firstOrNull { it.id == selectedId } ?: mascots.first()
     val preview = mascots.firstOrNull { it.id == opened }
+    val previewActive = motion && preview == null && !settings && !permissionPrompt
 
     fun favorite(id: String) {
         favorites = if (id in favorites) favorites - id else favorites + id
         preferences.edit { putStringSet("favorites", favorites) }
+    }
+
+    fun activateOverlay() {
+        if (overlayAllowed()) startOverlay() else permissionPrompt = true
+    }
+
+    fun toggleOverlay() {
+        if (overlayVisible) stopOverlay() else activateOverlay()
+    }
+
+    fun selectCompanion(mascot: Mascot) {
+        selectedId = mascot.id
+        preferences.edit { putString("selected", mascot.id) }
+        mode = Mode.Live
+        page = Page.Battery
+        opened = null
     }
 
     MaterialTheme(
@@ -111,7 +136,12 @@ internal fun StudioApp(
         )
     ) {
         Surface(color = Paper, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(top = if (overlayVisible) TopStripHeightDp.dp else 0.dp)
+                    .fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Header { settings = true }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     if (maxWidth >= 660.dp) {
@@ -120,7 +150,8 @@ internal fun StudioApp(
                             horizontalArrangement = Arrangement.spacedBy(26.dp)
                         ) {
                             Box(Modifier.weight(0.92f).fillMaxHeight()) {
-                                BatteryPage(active, battery, mode, motion, { mode = it }, { opened = active.id })
+                                BatteryPage(active, battery, mode, previewActive, overlayVisible, { mode = it },
+                                    { opened = active.id }, ::toggleOverlay)
                             }
                             Box(Modifier.weight(1.08f).fillMaxHeight()) {
                                 CollectionPage(active.id, favorites, filter, { filter = it }, { opened = it.id })
@@ -128,7 +159,8 @@ internal fun StudioApp(
                         }
                     } else if (page == Page.Battery) {
                         Box(Modifier.widthIn(max = 510.dp).fillMaxWidth().padding(horizontal = 20.dp)) {
-                            BatteryPage(active, battery, mode, motion, { mode = it }, { opened = active.id })
+                            BatteryPage(active, battery, mode, previewActive, overlayVisible, { mode = it },
+                                { opened = active.id }, ::toggleOverlay)
                         }
                     } else {
                         Box(Modifier.widthIn(max = 570.dp).fillMaxSize().padding(horizontal = 20.dp)) {
@@ -142,21 +174,39 @@ internal fun StudioApp(
             }
         }
         if (preview != null) {
-            MascotDialog(preview, active.id == preview.id, preview.id in favorites, battery.plugged, motion,
+            MascotDialog(preview, active.id != preview.id && !overlayVisible, preview.id in favorites, battery.plugged, motion,
                 close = { opened = null }, favorite = { favorite(preview.id) },
                 apply = {
-                    selectedId = preview.id
-                    preferences.edit { putString("selected", preview.id) }
-                    mode = Mode.Live
-                    page = Page.Battery
-                    opened = null
-                })
+                    selectCompanion(preview)
+                    activateOverlay()
+                }, useInApp = { selectCompanion(preview) })
         }
         if (settings) {
-            SettingsDialog(motion, {
+            SettingsDialog(motion, overlayVisible, {
                 motion = it
                 preferences.edit { putBoolean("motion", it) }
+            }, {
+                settings = false
+                toggleOverlay()
             }, openPrivacy, openSupport, close = { settings = false })
+        }
+        if (permissionPrompt) {
+            AlertDialog(
+                onDismissRequest = { permissionPrompt = false },
+                title = { Text("Display over other apps") },
+                text = {
+                    Text("To show the battery strip at the top of your screen, choose Battery Cuteness Overload in Android Settings and turn on Allow display over other apps. Return here to apply it.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        permissionPrompt = false
+                        requestOverlayPermission()
+                    }) { Text("Open Android settings") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { permissionPrompt = false }) { Text("Later") }
+                }
+            )
         }
     }
 }
@@ -181,8 +231,8 @@ private fun Header(settings: () -> Unit) {
 
 @Composable
 private fun BatteryPage(
-    mascot: Mascot, battery: BatteryReading, mode: Mode, motion: Boolean,
-    selectMode: (Mode) -> Unit, inspect: () -> Unit
+    mascot: Mascot, battery: BatteryReading, mode: Mode, motion: Boolean, overlayVisible: Boolean,
+    selectMode: (Mode) -> Unit, inspect: () -> Unit, toggleOverlay: () -> Unit
 ) {
     val plugged = when (mode) {
         Mode.Live -> battery.plugged
@@ -199,6 +249,8 @@ private fun BatteryPage(
         Modes(mode, selectMode)
         Spacer(Modifier.height(14.dp))
         BatteryCard(battery)
+        Spacer(Modifier.height(7.dp))
+        IndicatorControl(overlayVisible, toggleOverlay)
     }
 }
 
@@ -272,6 +324,20 @@ private fun BatteryCard(battery: BatteryReading) {
         Spacer(Modifier.height(9.dp))
         Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(RosePaper)) {
             Box(Modifier.fillMaxWidth((battery.level ?: 0) / 100f).height(7.dp).clip(CircleShape).background(Accent))
+        }
+    }
+}
+
+@Composable
+private fun IndicatorControl(visible: Boolean, change: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Top battery strip", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(if (visible) "On · follows your live battery" else "Show your companion above other apps",
+                color = Muted, fontSize = 12.sp)
+        }
+        TextButton(onClick = change, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(if (visible) "Hide strip" else "Show strip")
         }
     }
 }
@@ -361,8 +427,8 @@ private fun BottomTabs(current: Page, select: (Page) -> Unit) {
 
 @Composable
 private fun MascotDialog(
-    mascot: Mascot, active: Boolean, saved: Boolean, initialPower: Boolean, motion: Boolean,
-    close: () -> Unit, favorite: () -> Unit, apply: () -> Unit
+    mascot: Mascot, canSelectInApp: Boolean, saved: Boolean, initialPower: Boolean, motion: Boolean,
+    close: () -> Unit, favorite: () -> Unit, apply: () -> Unit, useInApp: () -> Unit
 ) {
     var mode by rememberSaveable(mascot.id) { mutableStateOf(if (initialPower) Mode.Power else Mode.Idle) }
     Dialog(onDismissRequest = close) {
@@ -390,9 +456,14 @@ private fun MascotDialog(
                 Spacer(Modifier.height(12.dp))
                 Modes(mode) { mode = it }
                 Spacer(Modifier.height(10.dp))
-                Button(onClick = if (active) close else apply, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                Button(onClick = apply, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
-                    Text(if (active) "Done" else "Use this companion")
+                    Text("Apply to screen")
+                }
+                if (canSelectInApp) {
+                    TextButton(onClick = useInApp, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Use in app only")
+                    }
                 }
             }
         }
@@ -400,7 +471,10 @@ private fun MascotDialog(
 }
 
 @Composable
-private fun SettingsDialog(motion: Boolean, change: (Boolean) -> Unit, privacy: () -> Unit, support: () -> Unit, close: () -> Unit) {
+private fun SettingsDialog(
+    motion: Boolean, overlayVisible: Boolean, change: (Boolean) -> Unit, toggleOverlay: () -> Unit,
+    privacy: () -> Unit, support: () -> Unit, close: () -> Unit
+) {
     Dialog(onDismissRequest = close) {
         Surface(color = Paper, shape = RoundedCornerShape(25.dp)) {
             Column(Modifier.widthIn(max = 410.dp).verticalScroll(rememberScrollState()).padding(17.dp)) {
@@ -415,6 +489,8 @@ private fun SettingsDialog(motion: Boolean, change: (Boolean) -> Unit, privacy: 
                     }
                     Switch(motion, change, Modifier.semantics { contentDescription = "Play animations" })
                 }
+                HorizontalDivider(color = Line)
+                IndicatorControl(overlayVisible, toggleOverlay)
                 listOf("Privacy policy" to privacy, "Email support" to support).forEach { (label, action) ->
                     HorizontalDivider(color = Line)
                     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = action).heightIn(min = 48.dp),

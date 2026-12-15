@@ -51,53 +51,67 @@ internal fun MascotArt(
     modifier: Modifier = Modifier,
     scenic: Boolean = false
 ) {
-    val shape = remember(mascot) { path(mascot.shape).apply { fillType = PathFillType.EvenOdd } }
+    val shape = remember(mascot) { mascotShape(mascot) }
     val clock = if (moving) {
         val transition = rememberInfiniteTransition(label = "Mascot loop")
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(if (plugged) 2400 else 4800, easing = LinearEasing)),
+            animationSpec = infiniteRepeatable(tween(mascotLoopMillis(plugged), easing = LinearEasing)),
             label = "Movement phase"
         )
     } else null
     Canvas(modifier) {
-        val fit = min(size.width / 200f, size.height / 200f)
-        translate((size.width - 200f * fit) / 2f, (size.height - 200f * fit) / 2f) {
-            scale(fit, pivot = Offset.Zero) {
-                val seconds = (clock?.value ?: 0.15f) * 2f * PI.toFloat()
-                val wave = sin(seconds)
-                val quick = sin(seconds * 2f)
-                val bounce = max(0f, quick)
-                val drift = if (plugged && mascot.motion == Motion.Dash) wave * 13f else wave * 1.5f
-                val lift = if (plugged) when (mascot.motion) {
-                    Motion.Hop -> -20f * bounce
-                    Motion.Float -> -7f - wave * 10f
-                    Motion.Dash -> -10f - quick * 5f
-                    Motion.Twirl -> -8f * bounce
-                    Motion.Squish -> -6f * bounce
-                    Motion.Tilt -> -5f * abs(wave)
-                } else when (mascot.motion) {
-                    Motion.Float -> wave * 4.2f
-                    Motion.Hop -> -max(0f, wave) * 3.5f
-                    else -> wave * 1.8f
-                }
-                val angle = if (plugged) when (mascot.motion) {
-                    Motion.Twirl -> 19f * wave
-                    Motion.Tilt -> 15f * quick
-                    Motion.Dash -> 9f * wave
-                    else -> 3f * wave
-                } else if (mascot.motion == Motion.Tilt || mascot.motion == Motion.Twirl) 4f * wave else 1.7f * wave
-                val squash = if (plugged && mascot.motion == Motion.Squish) 0.95f + 0.10f * quick else 1f + 0.018f * wave
+        drawCompanion(mascot, shape, plugged, clock?.value, scenic)
+    }
+}
 
-                if (scenic) drawStage(plugged, seconds)
-                drawOval(outline.copy(alpha = 0.11f), Offset(53f + drift / 3f, 171f),
-                    Size(94f + lift * 0.9f, 10f + lift * -0.1f))
-                translate(drift, lift) {
-                    rotate(angle, center) {
-                        scale(2f - squash, squash, center) {
-                            drawMascot(shape, mascot, plugged, clock != null && seconds > 5.63f && seconds < 6.05f)
-                        }
+internal fun mascotShape(mascot: Mascot): Path = path(mascot.shape).apply { fillType = PathFillType.EvenOdd }
+
+internal fun mascotLoopMillis(plugged: Boolean): Int = if (plugged) 2400 else 4800
+
+internal fun DrawScope.drawCompanion(
+    mascot: Mascot,
+    shape: Path,
+    plugged: Boolean,
+    phase: Float?,
+    scenic: Boolean = false
+) {
+    val fit = min(size.width / 200f, size.height / 200f)
+    translate((size.width - 200f * fit) / 2f, (size.height - 200f * fit) / 2f) {
+        scale(fit, pivot = Offset.Zero) {
+            val seconds = (phase ?: 0.15f) * 2f * PI.toFloat()
+            val wave = sin(seconds)
+            val quick = sin(seconds * 2f)
+            val bounce = max(0f, quick)
+            val drift = if (plugged && mascot.motion == Motion.Dash) wave * 13f else wave * 1.5f
+            val lift = if (plugged) when (mascot.motion) {
+                Motion.Hop -> -20f * bounce
+                Motion.Float -> -7f - wave * 10f
+                Motion.Dash -> -10f - quick * 5f
+                Motion.Twirl -> -8f * bounce
+                Motion.Squish -> -6f * bounce
+                Motion.Tilt -> -5f * abs(wave)
+            } else when (mascot.motion) {
+                Motion.Float -> wave * 4.2f
+                Motion.Hop -> -max(0f, wave) * 3.5f
+                else -> wave * 1.8f
+            }
+            val angle = if (plugged) when (mascot.motion) {
+                Motion.Twirl -> 19f * wave
+                Motion.Tilt -> 15f * quick
+                Motion.Dash -> 9f * wave
+                else -> 3f * wave
+            } else if (mascot.motion == Motion.Tilt || mascot.motion == Motion.Twirl) 4f * wave else 1.7f * wave
+            val squash = if (plugged && mascot.motion == Motion.Squish) 0.95f + 0.10f * quick else 1f + 0.018f * wave
+
+            if (scenic) drawStage(plugged, seconds)
+            drawOval(outline.copy(alpha = 0.11f), Offset(53f + drift / 3f, 171f),
+                Size(94f + lift * 0.9f, 10f + lift * -0.1f))
+            translate(drift, lift) {
+                rotate(angle, center) {
+                    scale(2f - squash, squash, center) {
+                        drawMascot(shape, mascot, plugged, phase != null && seconds > 5.63f && seconds < 6.05f)
                     }
                 }
             }
