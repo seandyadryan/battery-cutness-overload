@@ -69,7 +69,7 @@ internal class BatteryOverlayView(context: Context) : View(context) {
             (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())
         val duration = mascotLoopMillis(plugged)
         val phase = if (animate) ((SystemClock.uptimeMillis() - startedAt) % duration) / duration.toFloat() else null
-        val illustrationSize = h * 1.34f
+        val illustrationSize = h * 1.05f
         canvas.save()
         canvas.translate((w - illustrationSize) / 2f, (h - illustrationSize) / 2f)
         artwork.draw(drawingDensity, LayoutDirection.Ltr, ComposeCanvas(canvas), Size(illustrationSize, illustrationSize)) {

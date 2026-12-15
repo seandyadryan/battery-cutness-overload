@@ -15,8 +15,8 @@ android {
         applicationId = "com.deploydulupulangnanti.batterycutness"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.3"
     }
 
     if (uploadStore.isPresent && uploadPassword.isPresent) {
@@ -34,6 +34,7 @@ android {
         }
     }
     buildFeatures { compose = true }
+    sourceSets["main"].assets.srcDir(rootProject.file("docs"))
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

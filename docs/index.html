@@ -28,14 +28,15 @@
     </header>
     <h2>Battery readout</h2>
     <p>The Android app reads the device’s battery percentage and charging state to show a live readout and select the matching animation. This information is processed on the device and is never sent to us or shared by the app.</p>
-    <h2>Top battery strip</h2>
-    <p>If you choose to show the battery strip, the app requests Android's Display over other apps permission. The strip displays the device's local time, your selected companion, and battery percentage above other apps. The app does not read their content or record your screen. While the strip is enabled, a foreground service listens for battery changes. You can hide the strip from the app or its optional notification, or turn off its display permission in Android Settings.</p>
+    <h2>Top battery strip and Android Accessibility</h2>
+    <p>From version 1.0.3, the app uses an optional Android Accessibility service to draw the battery strip directly below the system status bar. Enable the service in Android Settings after reviewing the in-app disclosure. The strip shows your selected character, local time, and battery state on unlocked screens. The service subscribes to no accessibility events. It cannot read or capture the screen, track taps, or perform gestures.</p>
+    <p>Tap <strong>Hide strip</strong> to stop drawing the strip and listening for battery updates, or disable Battery Cuteness Overload in Android Accessibility settings. Version 1.0.1 uses Android's Display over other apps permission and a foreground service for its battery strip.</p>
     <h2>Saved preferences</h2>
-    <p>Your chosen companion, favorites, and animation preference are stored in the app’s private storage on your device. They stay there until you clear the app’s storage or uninstall it. The app does not use Android cloud backup.</p>
+    <p>Your chosen companion, favorites, animation preference, and strip settings are stored in the app’s private storage on your device. They stay there until you clear the app’s storage or uninstall it. The app does not use Android cloud backup.</p>
     <h2>Collection and sharing</h2>
     <p>The app has no account, advertising, analytics, or tracking SDK, and does not collect, sell, or share data. Its settings can open your browser to read this policy or open an email app to contact us.</p>
     <h2>Support emails and this website</h2>
-    <p>If you email us, we receive your email address and the contents you send. We use them to respond to your request and retain them only as long as needed to resolve it or comply with applicable obligations. You may request deletion by emailing us. This website is hosted by GitHub and GitHub handles requests to serve it under its own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
+    <p>If you email us, we receive your email address and the contents you send. We use them to respond to your request and retain them only as long as needed to resolve it or comply with applicable obligations. You may request deletion by emailing us. If you view this policy online, the hosting provider processes web requests to serve the page. This page includes no analytics or tracking scripts.</p>
     <h2>Contact</h2>
     <p>PT Deploy Dulu Pulang Nanti<br><a href="mailto:seandyadryan2@gmail.com">seandyadryan2@gmail.com</a></p>
   </main>

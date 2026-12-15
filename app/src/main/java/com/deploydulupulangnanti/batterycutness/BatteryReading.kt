@@ -1,7 +1,10 @@
 package com.deploydulupulangnanti.batterycutness
 
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
+import androidx.core.content.ContextCompat
 import kotlin.math.roundToInt
 
 internal data class BatteryReading(
@@ -10,6 +13,12 @@ internal data class BatteryReading(
     val label: String = "Reading battery"
 ) {
     companion object {
+        private val batteryFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+
+        fun current(context: Context): BatteryReading? = ContextCompat.registerReceiver(
+            context, null, batteryFilter, ContextCompat.RECEIVER_NOT_EXPORTED
+        )?.let(::from)
+
         fun from(intent: Intent): BatteryReading {
             val raw = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 0)
