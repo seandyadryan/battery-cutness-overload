@@ -1,6 +1,7 @@
 """Caption a real Android emulator recording for the Play Console declaration."""
 import json
 import os
+import re
 
 from capture import CAPTURE, ROOT
 from video import ffmpeg
@@ -60,7 +61,9 @@ def main():
         "pad=1080:1920:(ow-iw)/2:96:color=0xfff3f8,ass=.capture/accessibility-demo.ass[demo]"
     )
     subtitles.write_text("".join(parts), encoding="utf-8")
-    output = ROOT / "release" / "accessibility-declaration-demo-1.0.4.mp4"
+    gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+    version = re.search(r'versionName\s*=\s*"([\d.]+)"', gradle).group(1)
+    output = ROOT / "release" / f"accessibility-declaration-demo-{version}.mp4"
     output.parent.mkdir(exist_ok=True)
     ffmpeg(
         *inputs, "-filter_complex_threads", "2", "-filter_complex", ";".join(filters), "-map", "[demo]",

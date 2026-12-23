@@ -10,11 +10,11 @@ seandyadryan2@gmail.com
 
 **Release name**
 
-1.0.4 · Top Badge
+1.0.5 · Top Right Badge
 
 **Release notes**
 
-On supported devices, your companion and battery percentage now fit in a compact badge in the status bar area. Turn off Top badge in Settings to return to the full strip. Android's own battery icon stays visible.
+Your companion and battery percentage now appear at the top right. Adjust Right spacing in Settings to leave room for your phone's icons. When space is tight, the badge moves just below the top right corner. Android keeps its own battery icon.
 
 **Short description**
 

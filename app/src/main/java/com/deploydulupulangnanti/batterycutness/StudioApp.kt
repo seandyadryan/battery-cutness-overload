@@ -40,6 +40,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
+import kotlin.math.roundToInt
 
 private enum class Page(val label: String, val icon: Glyph) {
     Battery("Battery", Glyph.Battery), Closet("Collection", Glyph.Grid)
@@ -101,7 +103,15 @@ internal fun StudioApp(
     var compact by remember { mutableStateOf(
         BatteryAccessibilityService.supportsBadge && preferences.getBoolean(BatteryAccessibilityService.CompactBadge, true)
     ) }
-    val showFullStrip = overlayVisible && !BatteryAccessibilityService.usingBadge.value
+    var rightGap by remember { mutableStateOf(
+        preferences.getInt(BatteryAccessibilityService.RightGap, DefaultRightGapDp)
+    ) }
+    val topPadding = when {
+        !overlayVisible -> 0.dp
+        !BatteryAccessibilityService.usingBadge.value -> TopStripHeightDp.dp
+        BatteryAccessibilityService.belowBar.value -> 24.dp
+        else -> 0.dp
+    }
     var page by rememberSaveable { mutableStateOf(Page.Battery) }
     var mode by rememberSaveable { mutableStateOf(Mode.Live) }
     var filter by rememberSaveable { mutableStateOf("All") }
@@ -142,7 +152,7 @@ internal fun StudioApp(
         Surface(color = Paper, modifier = Modifier.fillMaxSize()) {
             Column(
                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(top = if (showFullStrip) TopStripHeightDp.dp else 0.dp)
+                    .padding(top = topPadding)
                     .fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -195,6 +205,9 @@ internal fun StudioApp(
             }, openPrivacy, openSupport, compact, changeCompact = {
                 compact = it
                 preferences.edit { putBoolean(BatteryAccessibilityService.CompactBadge, it) }
+            }, rightGap = rightGap, changeGap = {
+                rightGap = it
+                preferences.edit { putInt(BatteryAccessibilityService.RightGap, it) }
             }, close = { settings = false })
         }
         if (permissionPrompt) {
@@ -490,7 +503,8 @@ private fun MascotDialog(
 @Composable
 private fun SettingsDialog(
     motion: Boolean, overlayVisible: Boolean, change: (Boolean) -> Unit, toggleOverlay: () -> Unit,
-    privacy: () -> Unit, support: () -> Unit, compact: Boolean, changeCompact: (Boolean) -> Unit, close: () -> Unit
+    privacy: () -> Unit, support: () -> Unit, compact: Boolean, changeCompact: (Boolean) -> Unit,
+    rightGap: Int, changeGap: (Int) -> Unit, close: () -> Unit
 ) {
     Dialog(onDismissRequest = close) {
         Surface(color = Paper, shape = RoundedCornerShape(25.dp)) {
@@ -515,13 +529,28 @@ private fun SettingsDialog(
                             Text("Top badge", color = Ink, fontWeight = FontWeight.SemiBold)
                             val hint = when {
                                 !compact -> "The full strip sits below the status bar."
-                                overlayVisible && !BatteryAccessibilityService.usingBadge.value ->
-                                    "No room near the camera. Showing the full strip below."
-                                else -> "Place your companion in the status bar. Android keeps its own battery icon."
+                                overlayVisible && BatteryAccessibilityService.belowBar.value ->
+                                    "The badge sits below the top right corner to avoid a crowded row."
+                                else -> "Show your companion at the top right. Android keeps its own battery icon."
                             }
                             Text(hint, color = Muted, fontSize = 12.sp)
                         }
                         Switch(compact, changeCompact, Modifier.semantics { contentDescription = "Top badge" })
+                    }
+                    if (compact) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Right spacing", Modifier.weight(1f), color = Ink, fontWeight = FontWeight.SemiBold)
+                            TextButton({ changeGap(DefaultRightGapDp) }) { Text("Reset") }
+                        }
+                        Text("Reduce spacing to move closer to the right edge. Leave room for system icons.",
+                            color = Muted, fontSize = 12.sp)
+                        Slider(
+                            value = rightGap.toFloat(),
+                            onValueChange = { changeGap(it.roundToInt()) },
+                            modifier = Modifier.semantics { contentDescription = "Right spacing" },
+                            valueRange = 0f..MaxRightGapDp.toFloat(),
+                            steps = MaxRightGapDp / 4 - 1
+                        )
                     }
                 }
                 listOf("Privacy policy" to privacy, "Email support" to support).forEach { (label, action) ->

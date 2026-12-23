@@ -30,9 +30,11 @@ class BatteryAccessibilityService : AccessibilityService() {
         internal const val StripRequested = "accessibilityStripRequested"
         internal const val DisclosureAccepted = "accessibilityDisclosureAccepted"
         internal const val CompactBadge = "compactBadge"
+        internal const val RightGap = "badgeRightGapDp"
         internal val supportsBadge = Build.VERSION.SDK_INT >= 30
         internal val visible = mutableStateOf(false)
         internal val usingBadge = mutableStateOf(false)
+        internal val belowBar = mutableStateOf(false)
     }
 
     private val preferences by lazy { getSharedPreferences("studio", MODE_PRIVATE) }
@@ -55,7 +57,9 @@ class BatteryAccessibilityService : AccessibilityService() {
         }
     }
     private val preferenceWatcher = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == StripRequested || key == "selected" || key == "motion" || key == CompactBadge) scheduleSync()
+        if (key == StripRequested || key == "selected" || key == "motion" ||
+            key == CompactBadge || key == RightGap
+        ) scheduleSync()
     }
     private val updates = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -142,18 +146,36 @@ class BatteryAccessibilityService : AccessibilityService() {
         reading = BatteryReading.current(this) ?: BatteryReading()
     }
 
+    @SuppressLint("RtlHardcoded") // The badge stays on the physical right in both layout directions.
     private fun stripLayout(view: BatteryOverlayView): WindowManager.LayoutParams {
         val density = resources.displayMetrics.density
         val barHeight = statusBarOffset()
         val badge = if (Build.VERSION.SDK_INT >= 30 && preferences.getBoolean(CompactBadge, true)) {
             val metrics = windows.currentWindowMetrics
-            val cutouts = metrics.windowInsets.displayCutout?.boundingRects.orEmpty()
-                .filter { it.top < barHeight }
-                .map { it.left until it.right }
-            placeBadge(metrics.bounds.width(), barHeight, density, cutouts)
+            val insets = metrics.windowInsets
+            val obstacles = buildList {
+                insets.displayCutout?.boundingRects?.forEach {
+                    if (it.top < barHeight && !it.isEmpty) add(it.left until it.right)
+                }
+                if (Build.VERSION.SDK_INT >= 31) {
+                    val privacy = insets.privacyIndicatorBounds
+                    if (privacy != null && !privacy.isEmpty) {
+                        add(privacy.left until privacy.right)
+                    } else {
+                        // System UI may not have published the privacy chip bounds yet.
+                        add((metrics.bounds.width() - (64 * density).roundToInt()) until metrics.bounds.width())
+                    }
+                }
+            }
+            val rightInset = insets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.displayCutout() or WindowInsets.Type.navigationBars()
+            ).right
+            placeBadge(metrics.bounds.width(), barHeight, density, obstacles,
+                preferences.getInt(RightGap, DefaultRightGapDp), rightInset)
         } else null
         view.compact = badge != null
         usingBadge.value = view.compact
+        belowBar.value = badge != null && badge.offsetY >= barHeight
         return WindowManager.LayoutParams(
             badge?.width ?: WindowManager.LayoutParams.MATCH_PARENT,
             badge?.height ?: (TopStripHeightDp * density).roundToInt(),
@@ -161,8 +183,8 @@ class BatteryAccessibilityService : AccessibilityService() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = badge?.offsetX ?: 0
+            gravity = Gravity.TOP or Gravity.RIGHT
+            x = badge?.rightGap ?: 0
             y = badge?.offsetY ?: barHeight
             alpha = if (badge != null) 1f else 0.78f
             if (Build.VERSION.SDK_INT >= 30) {
@@ -214,6 +236,7 @@ class BatteryAccessibilityService : AccessibilityService() {
         }
         visible.value = false
         usingBadge.value = false
+        belowBar.value = false
     }
 
     private fun disconnect() {
