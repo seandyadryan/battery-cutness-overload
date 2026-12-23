@@ -47,7 +47,8 @@ def main():
         length = scene["end"] - scene["start"]
         inputs += ["-ss", scene["start"], "-t", length, "-i", CAPTURE / scene["file"]]
         filters.append(
-            f"[{index}:v]fps=24,trim=end_frame={round(length * 24)},setpts=N/(24*TB),"
+            f"[{index}:v]fps=24:start_time=0,tpad=stop_mode=clone:stop_duration={length},"
+            f"trim=end_frame={round(length * 24)},setpts=N/(24*TB),"
             "scale=720:1600:force_original_aspect_ratio=decrease,setsar=1,"
             f"pad=720:1600:(ow-iw)/2:(oh-ih)/2,format=yuv420p[clip{index}]"
         )
@@ -59,7 +60,7 @@ def main():
         "pad=1080:1920:(ow-iw)/2:96:color=0xfff3f8,ass=.capture/accessibility-demo.ass[demo]"
     )
     subtitles.write_text("".join(parts), encoding="utf-8")
-    output = ROOT / "release" / "accessibility-declaration-demo.mp4"
+    output = ROOT / "release" / "accessibility-declaration-demo-1.0.4.mp4"
     output.parent.mkdir(exist_ok=True)
     ffmpeg(
         *inputs, "-filter_complex_threads", "2", "-filter_complex", ";".join(filters), "-map", "[demo]",

@@ -1,0 +1,15 @@
+Battery Cuteness Overload menggunakan AccessibilityService API Android untuk fitur tampilan baterai opsional. Jika Anda mengaktifkan layanan ini, aplikasi menampilkan karakter pilihan dan persentase baterai di bagian atas layar utama dan di atas aplikasi lain. Tampilan bilah lengkap juga menunjukkan waktu setempat. Ikon baterai bawaan Android tetap ada.
+
+Penggunaan Aksesibilitas
+
+Layanan ini hanya digunakan untuk menampilkan indikator baterai. Layanan tidak membaca atau merekam isi layar, memantau ketukan, melakukan gestur, atau mengendalikan aplikasi lain. Aplikasi memproses tingkat baterai, status sambungan daya, waktu, dan pilihan karakter di perangkat Anda. Aplikasi tidak mengumpulkan atau membagikan data pribadi melalui AccessibilityService API.
+
+Ketuk Show strip untuk membaca penjelasan izin. Pilih Later jika Anda ingin melewati langkah ini, atau buka setelan Aksesibilitas Android untuk mengaktifkan Battery Cuteness Overload. Ketuk Hide strip untuk menyembunyikan tampilan. Anda dapat menonaktifkan layanan kapan saja di setelan Aksesibilitas Android. Anda tetap bisa melihat koleksi, mencoba animasi, dan menyimpan favorit tanpa mengaktifkan layanan.
+
+Pilih karakter favorit Anda
+
+Kenali Mochi Bunny, Peach Kitty, Wish Star, dan 27 karakter lainnya. Saat pengisi daya terhubung, karakter bergerak lebih ceria dengan hiasan hati melayang. Saat pengisi daya dilepas, gerakannya kembali tenang. Animasi mengikuti sambungan daya meski Anda sedang menggunakan aplikasi lain.
+
+Coba kedua animasi tanpa pengisi daya, simpan karakter favorit, atau matikan animasi untuk menikmati ilustrasi diam. Di layar yang lebih besar, Anda bisa melihat koleksi dan pratinjau baterai secara berdampingan.
+
+Aplikasi dapat digunakan secara offline tanpa iklan dan tanpa akun.

@@ -29,7 +29,10 @@ class BatteryAccessibilityService : AccessibilityService() {
     companion object {
         internal const val StripRequested = "accessibilityStripRequested"
         internal const val DisclosureAccepted = "accessibilityDisclosureAccepted"
+        internal const val CompactBadge = "compactBadge"
+        internal val supportsBadge = Build.VERSION.SDK_INT >= 30
         internal val visible = mutableStateOf(false)
+        internal val usingBadge = mutableStateOf(false)
     }
 
     private val preferences by lazy { getSharedPreferences("studio", MODE_PRIVATE) }
@@ -45,14 +48,14 @@ class BatteryAccessibilityService : AccessibilityService() {
         if (connected && preferences.getBoolean(DisclosureAccepted, false) &&
             preferences.getBoolean(StripRequested, false)
         ) {
-            if (strip == null) attachStrip()
+            if (strip == null) attachStrip() else refreshLayout()
             updateStrip()
         } else {
             detachStrip()
         }
     }
     private val preferenceWatcher = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == StripRequested || key == "selected" || key == "motion") scheduleSync()
+        if (key == StripRequested || key == "selected" || key == "motion" || key == CompactBadge) scheduleSync()
     }
     private val updates = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -98,7 +101,11 @@ class BatteryAccessibilityService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        strip?.let { windows.updateViewLayout(it, stripLayout()) }
+        refreshLayout()
+    }
+
+    private fun refreshLayout() {
+        strip?.let { windows.updateViewLayout(it, stripLayout(it)) }
     }
 
     private fun scheduleSync() {
@@ -109,7 +116,7 @@ class BatteryAccessibilityService : AccessibilityService() {
     private fun attachStrip() {
         val view = BatteryOverlayView(this).apply { visibility = View.INVISIBLE }
         try {
-            windows.addView(view, stripLayout())
+            windows.addView(view, stripLayout(view))
         } catch (_: WindowManager.BadTokenException) {
             reportUnavailable()
             return
@@ -135,21 +142,38 @@ class BatteryAccessibilityService : AccessibilityService() {
         reading = BatteryReading.current(this) ?: BatteryReading()
     }
 
-    private fun stripLayout(): WindowManager.LayoutParams {
+    private fun stripLayout(view: BatteryOverlayView): WindowManager.LayoutParams {
         val density = resources.displayMetrics.density
+        val barHeight = statusBarOffset()
+        val badge = if (Build.VERSION.SDK_INT >= 30 && preferences.getBoolean(CompactBadge, true)) {
+            val metrics = windows.currentWindowMetrics
+            val cutouts = metrics.windowInsets.displayCutout?.boundingRects.orEmpty()
+                .filter { it.top < barHeight }
+                .map { it.left until it.right }
+            placeBadge(metrics.bounds.width(), barHeight, density, cutouts)
+        } else null
+        view.compact = badge != null
+        usingBadge.value = view.compact
         return WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            (TopStripHeightDp * density).roundToInt(),
+            badge?.width ?: WindowManager.LayoutParams.MATCH_PARENT,
+            badge?.height ?: (TopStripHeightDp * density).roundToInt(),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = statusBarOffset()
-            alpha = 0.78f
+            x = badge?.offsetX ?: 0
+            y = badge?.offsetY ?: barHeight
+            alpha = if (badge != null) 1f else 0.78f
             if (Build.VERSION.SDK_INT >= 30) {
-                setFitInsetsTypes(WindowInsets.Type.displayCutout() or WindowInsets.Type.navigationBars())
-                setFitInsetsSides(WindowInsets.Side.LEFT or WindowInsets.Side.RIGHT)
+                if (badge != null) {
+                    flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    setFitInsetsTypes(0)
+                } else {
+                    setFitInsetsTypes(WindowInsets.Type.displayCutout() or WindowInsets.Type.navigationBars())
+                    setFitInsetsSides(WindowInsets.Side.LEFT or WindowInsets.Side.RIGHT)
+                }
             }
             title = "Battery Cuteness Top Strip"
         }
@@ -189,6 +213,7 @@ class BatteryAccessibilityService : AccessibilityService() {
             // Android may have removed the window while disabling the service.
         }
         visible.value = false
+        usingBadge.value = false
     }
 
     private fun disconnect() {

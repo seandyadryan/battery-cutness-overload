@@ -8,7 +8,9 @@ The app reads battery level and power state locally. Each of the 30 companions h
 
 ## Top battery strip
 
-Open a companion and tap **Apply to screen**, then **Open Accessibility settings**. Choose **Downloaded apps** or **Installed apps**, select **Battery Cuteness Overload**, turn on the service, and confirm **Allow**. Return to the app to apply the strip. The strip shows the local time, selected companion, and battery percentage below the system status bar. It responds to charger connections and disconnections on the Home screen and over other apps. **Hide strip** removes the window and stops the strip's battery monitoring. You can turn off the service in Android Accessibility settings.
+Open a companion and tap **Apply to screen**, then **Open Accessibility settings**. Choose **Downloaded apps** or **Installed apps**, select **Battery Cuteness Overload**, turn on the service, and confirm **Allow**. Return to the app and tap **Show strip** if the display is still off. It responds to charger connections and disconnections on the Home screen and over other apps. **Hide strip** removes the window and stops the strip's battery monitoring. You can turn off the service in Android Accessibility settings.
+
+On Android 11 and newer, **Settings → Top badge** defaults to a compact character and battery percentage in the status bar area. It avoids reported camera cutouts and reserves space at both ends of the row. Android controls the original battery icon and does not expose the exact positions of all status icons. If your device's icons overlap the badge, turn off **Top badge**. The full strip shows the local time as well, below the status bar. It is also used on older Android versions and if the central gap is too small.
 
 If Android shows **Restricted setting** for your direct installation of this test APK, see [Android Help for the app-specific setting](https://support.google.com/android/answer/12623953).
 

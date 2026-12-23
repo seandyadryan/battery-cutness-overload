@@ -15,8 +15,8 @@ android {
         applicationId = "com.deploydulupulangnanti.batterycutness"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     if (uploadStore.isPresent && uploadPassword.isPresent) {
@@ -48,4 +48,5 @@ kotlin {
 dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.compose.material3:material3:1.4.0")
+    testImplementation("junit:junit:4.13.2")
 }

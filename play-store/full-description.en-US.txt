@@ -1,0 +1,15 @@
+Battery Cuteness Overload uses the Android AccessibilityService API for an optional battery display. When you enable the service, it draws your chosen character and battery percentage at the top of the Home screen and over other apps. The full strip also shows the local time. Android keeps its own battery icon.
+
+How we use Accessibility
+
+The service only draws the battery display. It does not read or record screen content, monitor taps, perform gestures, or control other apps. The app processes battery level, power connection, time, and your character selection on your device. It does not collect or share personal data through the AccessibilityService API.
+
+Tap Show strip to read the disclosure. Choose Later to keep the service off, or open Android Accessibility settings to enable Battery Cuteness Overload. Tap Hide strip to remove the display, or turn the service off in Android Accessibility settings at any time. You can browse, preview, and save favorites without enabling the service.
+
+Choose your companion
+
+Meet Mochi Bunny, Peach Kitty, Wish Star, and 27 more illustrated characters. Plug in your charger to see a livelier animation with floating hearts. Unplug and your companion settles into a quieter loop. The display follows your power connection even while you use other apps.
+
+Try both animations without a charger, save your favorites, or turn off movement for a still portrait. On larger screens, browse your collection alongside the live battery preview.
+
+The app works offline, with no ads or account required.

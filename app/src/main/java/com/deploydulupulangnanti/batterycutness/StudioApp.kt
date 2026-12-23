@@ -98,6 +98,10 @@ internal fun StudioApp(
     var selectedId by remember { mutableStateOf(preferences.getString("selected", "mochi")) }
     var favorites by remember { mutableStateOf(preferences.getStringSet("favorites", emptySet()).orEmpty().toSet()) }
     var motion by remember { mutableStateOf(preferences.getBoolean("motion", true)) }
+    var compact by remember { mutableStateOf(
+        BatteryAccessibilityService.supportsBadge && preferences.getBoolean(BatteryAccessibilityService.CompactBadge, true)
+    ) }
+    val showFullStrip = overlayVisible && !BatteryAccessibilityService.usingBadge.value
     var page by rememberSaveable { mutableStateOf(Page.Battery) }
     var mode by rememberSaveable { mutableStateOf(Mode.Live) }
     var filter by rememberSaveable { mutableStateOf("All") }
@@ -138,7 +142,7 @@ internal fun StudioApp(
         Surface(color = Paper, modifier = Modifier.fillMaxSize()) {
             Column(
                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(top = if (overlayVisible) TopStripHeightDp.dp else 0.dp)
+                    .padding(top = if (showFullStrip) TopStripHeightDp.dp else 0.dp)
                     .fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -188,7 +192,10 @@ internal fun StudioApp(
             }, {
                 settings = false
                 toggleOverlay()
-            }, openPrivacy, openSupport, close = { settings = false })
+            }, openPrivacy, openSupport, compact, changeCompact = {
+                compact = it
+                preferences.edit { putBoolean(BatteryAccessibilityService.CompactBadge, it) }
+            }, close = { settings = false })
         }
         if (permissionPrompt) {
             AlertDialog(
@@ -199,8 +206,8 @@ internal fun StudioApp(
                         Modifier.heightIn(max = 390.dp).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("The strip uses Android Accessibility to display your companion, local time, and live battery state below the system status bar while you use other apps.")
-                        Text("Your battery and time stay on this device. The service does not read or record the screen, track taps, or control other apps.")
+                        Text("Battery Cuteness Overload uses the Android AccessibilityService API to show your companion and battery level at the top of the Home screen and over other apps. The full strip also shows local time.")
+                        Text("The service does not read or record your screen, track taps, control apps, or collect or share personal data. You can choose Later and use the app without the strip.")
                         Text("1. In Accessibility, open Downloaded apps or Installed apps.")
                         Text("2. Choose Battery Cuteness Overload.")
                         Text("3. Turn the service on and confirm Allow.")
@@ -483,7 +490,7 @@ private fun MascotDialog(
 @Composable
 private fun SettingsDialog(
     motion: Boolean, overlayVisible: Boolean, change: (Boolean) -> Unit, toggleOverlay: () -> Unit,
-    privacy: () -> Unit, support: () -> Unit, close: () -> Unit
+    privacy: () -> Unit, support: () -> Unit, compact: Boolean, changeCompact: (Boolean) -> Unit, close: () -> Unit
 ) {
     Dialog(onDismissRequest = close) {
         Surface(color = Paper, shape = RoundedCornerShape(25.dp)) {
@@ -501,6 +508,22 @@ private fun SettingsDialog(
                 }
                 HorizontalDivider(color = Line)
                 IndicatorControl(overlayVisible, toggleOverlay)
+                if (BatteryAccessibilityService.supportsBadge) {
+                    HorizontalDivider(color = Line)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text("Top badge", color = Ink, fontWeight = FontWeight.SemiBold)
+                            val hint = when {
+                                !compact -> "The full strip sits below the status bar."
+                                overlayVisible && !BatteryAccessibilityService.usingBadge.value ->
+                                    "No room near the camera. Showing the full strip below."
+                                else -> "Place your companion in the status bar. Android keeps its own battery icon."
+                            }
+                            Text(hint, color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(compact, changeCompact, Modifier.semantics { contentDescription = "Top badge" })
+                    }
+                }
                 listOf("Privacy policy" to privacy, "Email support" to support).forEach { (label, action) ->
                     HorizontalDivider(color = Line)
                     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = action).heightIn(min = 48.dp),

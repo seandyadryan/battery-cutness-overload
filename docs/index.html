@@ -29,12 +29,13 @@
     <h2>Battery readout</h2>
     <p>The Android app reads the device’s battery percentage and charging state to show a live readout and select the matching animation. This information is processed on the device and is never sent to us or shared by the app.</p>
     <h2>Top battery strip and Android Accessibility</h2>
-    <p>From version 1.0.3, the app uses an optional Android Accessibility service to draw the battery strip directly below the system status bar. Enable the service in Android Settings after reviewing the in-app disclosure. The strip shows your selected character, local time, and battery state on unlocked screens. The service subscribes to no accessibility events. It cannot read or capture the screen, track taps, or perform gestures.</p>
+    <p>From version 1.0.3, the app uses the optional Android AccessibilityService API to display your selected character and battery level on the Home screen and over other apps while the device is unlocked. The full strip below the status bar also shows local time. Version 1.0.4 adds a compact badge in the status bar area on supported devices. Android keeps its own battery icon.</p>
+    <p>Enable the service in Android Settings after reviewing the in-app disclosure. The service subscribes to no accessibility events. It cannot read or capture the screen, track taps, or perform gestures. No personal data is collected or shared through the service.</p>
     <p>Tap <strong>Hide strip</strong> to stop drawing the strip and listening for battery updates, or disable Battery Cuteness Overload in Android Accessibility settings. Version 1.0.1 uses Android's Display over other apps permission and a foreground service for its battery strip.</p>
     <h2>Saved preferences</h2>
     <p>Your chosen companion, favorites, animation preference, and strip settings are stored in the app’s private storage on your device. They stay there until you clear the app’s storage or uninstall it. The app does not use Android cloud backup.</p>
     <h2>Collection and sharing</h2>
-    <p>The app has no account, advertising, analytics, or tracking SDK, and does not collect, sell, or share data. Its settings can open your browser to read this policy or open an email app to contact us.</p>
+    <p>The app has no account, advertising, analytics, or tracking SDK, and does not collect, sell, or share data. Its settings display an offline copy of this policy and can open an email app to contact us.</p>
     <h2>Support emails and this website</h2>
     <p>If you email us, we receive your email address and the contents you send. We use them to respond to your request and retain them only as long as needed to resolve it or comply with applicable obligations. You may request deletion by emailing us. If you view this policy online, the hosting provider processes web requests to serve the page. This page includes no analytics or tracking scripts.</p>
     <h2>Contact</h2>

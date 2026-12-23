@@ -10,11 +10,11 @@ seandyadryan2@gmail.com
 
 **Release name**
 
-1.0.3 · Live Battery Strip
+1.0.4 · Top Badge
 
 **Release notes**
 
-Apply a companion to the pink strip through Android Accessibility settings. The strip switches between charging and unplugged animations on your Home screen and while you use other apps. Tap Hide strip to remove it anytime.
+On supported devices, your companion and battery percentage now fit in a compact badge in the status bar area. Turn off Top badge in Settings to return to the full strip. Android's own battery icon stays visible.
 
 **Short description**
 
@@ -22,19 +22,7 @@ Apply a companion to the pink strip through Android Accessibility settings. The 
 
 **Full description**
 
-Make checking your battery a little sweeter. Battery Cuteness Overload gives your device a pocket-sized companion with two ways to move.
-
-Meet Mochi Bunny, Peach Kitty, Wish Star, and 27 more illustrated characters. When you connect to power, your chosen companion lights up with a brighter expression, floating hearts, and its own lively movement. Unplug and it settles into a quieter loop.
-
-- See your device's actual battery percentage and charging state.
-- Show your companion, local time, and battery percentage in a pink strip just below the Android status bar.
-- Browse 30 pink companions across critters, treats, garden, sky, and keepsakes.
-- Preview both charging and unplugged animations with or without a charger.
-- Save favorites and change your active companion whenever you like.
-- Pause animations anytime to enjoy still portraits.
-- Explore a two-panel layout on larger Android screens.
-
-The top strip uses the optional Android AccessibilityService API to draw the strip while you use other apps. The service does not read your screen, track taps, or control other apps. You can preview animations and use your favorites offline without enabling the service. The app has no ads or account requirement.
+Paste the entire contents of [full-description.en-US.txt](full-description.en-US.txt) into **Full description** on the main store listing. For an Indonesian listing use [full-description.id-ID.txt](full-description.id-ID.txt). Include the AccessibilityService API disclosure in each additional language and any custom listings. Save the listing changes and submit them for review in Publishing overview. The separate permission declaration does not update the public listing.
 
 **Privacy policy**
 
